@@ -11,7 +11,7 @@ import torchvision
 import torchvision.transforms as transforms
 import torchvision.models as models
 import time
-import pandas as pd
+import csv
 import os
 import platform
 
@@ -161,37 +161,34 @@ print("\n[Step 6] Saving results to benchmark_results.csv ...")
 device_type     = "cpu" if device == "cpu" else "gpu"
 hardware_detail = f"CPU: {cpu_name} | GPU: {gpu_name}"
 
-results = {
-    "device":          [device_type],
-    "hardware_detail": [hardware_detail],
-    "cpu_cores":       [cpu_cores],
-    "gpu_name":        [gpu_name],
-    "gpu_cores":       [gpu_cores],
-    "latency":         [latency],
-    "throughput":      [throughput],
-    "training_time":   [training_time],
-    "accuracy":        [accuracy],
+csv_file = "benchmark_results.csv"
+fieldnames = [
+    "device", "hardware_detail", "cpu_cores", "gpu_name",
+    "gpu_cores", "latency", "throughput", "training_time", "accuracy"
+]
+row = {
+    "device":          device_type,
+    "hardware_detail": hardware_detail,
+    "cpu_cores":       cpu_cores,
+    "gpu_name":        gpu_name,
+    "gpu_cores":       gpu_cores,
+    "latency":         f"{latency:.6f}",
+    "throughput":      f"{throughput:.4f}",
+    "training_time":   f"{training_time:.4f}",
+    "accuracy":        f"{accuracy:.2f}",
 }
 
-df       = pd.DataFrame(results)
-csv_file = "benchmark_results.csv"
-
-if os.path.exists(csv_file):
-    df_existing = pd.read_csv(csv_file)
-    df = pd.concat([df_existing, df], ignore_index=True)
-
-# Normalize device labels
-df["device"] = df["device"].replace({
-    "CPU":  "cpu",
-    "cpu":  "cpu",
-    "cuda": "gpu",
-})
-
-df.to_csv(csv_file, index=False)
+file_exists = os.path.exists(csv_file)
+with open(csv_file, "a", newline="") as f:
+    writer = csv.DictWriter(f, fieldnames=fieldnames)
+    if not file_exists:
+        writer.writeheader()
+    writer.writerow(row)
 
 print("\n" + "=" * 50)
 print("BENCHMARK RESULTS")
 print("=" * 50)
-print(df.to_string(index=False))
+print(" | ".join(fieldnames))
+print(" | ".join(str(row[k]) for k in fieldnames))
 print(f"\nResults saved to: {csv_file}")
 print("=" * 50)
